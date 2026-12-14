@@ -1,0 +1,19 @@
+{
+  "servers": {
+    "pantry-rescue": {
+      "type": "http",
+      "url": "http://127.0.0.1:8790/mcp",
+      "headers": {
+        "Authorization": "Bearer ${input:pantry-owner-key}"
+      }
+    }
+  },
+  "inputs": [
+    {
+      "type": "promptString",
+      "id": "pantry-owner-key",
+      "description": "Pantry Rescue API key: paste ONLY the value after PANTRY_OWNER_KEY= in .env",
+      "password": true
+    }
+  ]
+}

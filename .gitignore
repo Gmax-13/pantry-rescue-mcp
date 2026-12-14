@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Secrets and local data
+.env
+pantry.db
+*.db-journal

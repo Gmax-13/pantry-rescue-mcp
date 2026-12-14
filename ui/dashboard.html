@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Pantry Rescue</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #ffffff; --soft: #f5f7f4; --border: #e2e8df; --text: #1f2a1f; --muted: #66735f;
+    --green: #2e8b57; --green-soft: #e4f3ea; --amber: #b7791f; --amber-soft: #fdf1dc;
+    --red: #c53030; --red-soft: #fde6e6; --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .app { padding: 16px; max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 18px; margin: 0; }
+  h2 { font-size: 15px; margin: 0; }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:disabled { opacity: .55; cursor: progress; }
+  :focus-visible { outline: 2px solid var(--green); outline-offset: 1px; }
+
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .logo { width: 34px; height: 34px; border-radius: 9px; background: var(--green); color: #fff;
+          display: grid; place-items: center; font-size: 18px; }
+  .sub { color: var(--muted); font-size: 12px; }
+  .impact { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pill { padding: 3px 10px; border-radius: 999px; background: var(--soft); border: 1px solid var(--border);
+          font-size: 12px; white-space: nowrap; }
+  .pill strong { font-variant-numeric: tabular-nums; }
+  .pill.good { background: var(--green-soft); border-color: transparent; color: var(--green); }
+
+  .alert { margin: 14px 0 0; padding: 9px 12px; border-radius: var(--radius); font-size: 13px;
+           background: var(--amber-soft); color: #7a4f0e; }
+  .alert.ok { background: var(--green-soft); color: var(--green); }
+
+  .section { margin-top: 16px; border: 1px solid var(--border); border-radius: var(--radius); }
+  .section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px;
+                  padding: 10px 12px; border-bottom: 1px solid var(--border); background: var(--soft);
+                  border-radius: var(--radius) var(--radius) 0 0; }
+
+  .btn { border: 1px solid var(--border); background: #fff; border-radius: 8px; padding: 5px 11px; font-size: 13px; }
+  .btn:hover:not(:disabled) { border-color: var(--green); color: var(--green); }
+  .btn.primary { background: var(--green); border-color: var(--green); color: #fff; font-weight: 600; }
+  .btn.primary:hover:not(:disabled) { filter: brightness(1.08); color: #fff; }
+  .btn.small { padding: 3px 9px; font-size: 12px; }
+  .btn.used:hover:not(:disabled) { background: var(--green-soft); }
+  .btn.wasted:hover:not(:disabled) { border-color: var(--red); color: var(--red); background: var(--red-soft); }
+
+  form.add { display: grid; grid-template-columns: 2fr 1fr 1.2fr auto; gap: 8px; padding: 12px;
+             border-bottom: 1px solid var(--border); }
+  form.add input { width: 100%; padding: 7px 9px; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+  form.add label { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--muted); font-weight: 600; }
+  form.add .btn { align-self: end; padding: 7px 14px; }
+  @media (max-width: 560px) { form.add { grid-template-columns: 1fr 1fr; } }
+
+  ul.items { list-style: none; margin: 0; padding: 0; }
+  ul.items li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px;
+                padding: 9px 12px; border-bottom: 1px solid var(--border); }
+  ul.items li:last-child { border-bottom: none; }
+  .item-name { font-weight: 600; overflow-wrap: anywhere; }
+  .item-qty { color: var(--muted); font-weight: 400; }
+  .chip { font-size: 12px; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+  .chip.expired, .chip.use_today { background: var(--red-soft); color: var(--red); font-weight: 600; }
+  .chip.expiring_soon { background: var(--amber-soft); color: var(--amber); font-weight: 600; }
+  .chip.fresh { background: var(--green-soft); color: var(--green); }
+  .est { color: var(--muted); font-size: 11px; }
+  .actions { display: flex; gap: 4px; }
+  .empty { padding: 18px 12px; text-align: center; color: var(--muted); }
+
+  .recipes { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; padding: 12px; }
+  .recipe { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; }
+  .recipe img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; background: var(--soft); display: block; }
+  .recipe-body { padding: 10px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+  .recipe-name { font-weight: 700; }
+  .recipe-meta { color: var(--muted); font-size: 12px; }
+  .uses { display: flex; flex-wrap: wrap; gap: 4px; }
+  .uses .chip { font-size: 11px; }
+  .score { font-size: 12px; color: var(--green); font-weight: 700; }
+  .recipe-actions { display: flex; gap: 6px; margin-top: auto; padding-top: 4px; flex-wrap: wrap; }
+
+  .status { min-height: 18px; margin-top: 12px; font-size: 12px; color: var(--muted); }
+  .status.error { color: var(--red); font-weight: 600; }
+</style>
+</head>
+<body>
+<main class="app">
+  <div class="head">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">🥬</div>
+      <div>
+        <h1>Pantry Rescue</h1>
+        <div class="sub" id="today">Use food before it expires.</div>
+      </div>
+    </div>
+    <div class="impact" id="impact" aria-label="Food rescue impact"></div>
+  </div>
+
+  <div class="alert" id="alert" hidden></div>
+
+  <section class="section" aria-labelledby="pantry-heading">
+    <div class="section-head">
+      <h2 id="pantry-heading">My pantry</h2>
+      <button class="btn small" type="button" id="refresh">Refresh</button>
+    </div>
+    <form class="add" id="add-form" autocomplete="off">
+      <label>Food<input id="name" maxlength="60" placeholder="e.g. spinach" required /></label>
+      <label>Quantity<input id="qty" maxlength="30" placeholder="e.g. 200 g" /></label>
+      <label>Expires on<input id="expires" type="date" title="Leave empty to estimate" /></label>
+      <button class="btn primary" type="submit" id="add">Add</button>
+    </form>
+    <ul class="items" id="items"><li class="empty">Loading pantry…</li></ul>
+  </section>
+
+  <section class="section" aria-labelledby="recipes-heading">
+    <div class="section-head">
+      <h2 id="recipes-heading">Rescue recipes</h2>
+      <button class="btn primary small" type="button" id="find">Find recipes</button>
+    </div>
+    <div id="recipes"><p class="empty">Find real recipes that use the food expiring soonest.</p></div>
+  </section>
+
+  <p class="status" id="status" role="status" aria-live="polite">Connecting to the host…</p>
+</main>
+
+<!-- EXT_APPS_BUNDLE -->
+<script type="module">
+  const { App } = globalThis.McpExtApps;
+  const $ = (id) => document.getElementById(id);
+  const app = new App({ name: "pantry-rescue-dashboard", version: "1.0.0" }, {});
+
+  let connected = false;
+  let rendered = false;
+  let busy = false;
+
+  // ---------- helpers ----------
+
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function setStatus(text, isError = false) {
+    $("status").textContent = text;
+    $("status").classList.toggle("error", isError);
+  }
+
+  function expiryLabel(item) {
+    const d = item.days_left;
+    if (d < 0) return `Expired ${-d} day${d === -1 ? "" : "s"} ago`;
+    if (d === 0) return "Use today";
+    if (d === 1) return "1 day left";
+    return `${d} days left`;
+  }
+
+  function errorText(result) {
+    const text = (result.content || []).map((c) => c.text || "").join(" ").trim();
+    return text.replace(/^Error executing tool \w+: /, "") || "Something went wrong.";
+  }
+
+  // ---------- rendering ----------
+
+  function render(data) {
+    if (!data || !Array.isArray(data.items)) return;
+    rendered = true;
+    renderImpact(data.impact || {});
+    renderAlert(data.summary || {});
+    renderItems(data.items);
+    if (Array.isArray(data.recipes)) renderRecipes(data.recipes);
+    if (data.today) {
+      const day = new Date(data.today + "T00:00:00");
+      $("today").textContent = day.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+    }
+  }
+
+  function renderImpact(impact) {
+    const pills = [
+      el("span", "pill", `In pantry `),
+      el("span", "pill good", `Rescued `),
+      el("span", "pill", `Wasted `),
+    ];
+    const values = [impact.active ?? 0, impact.used ?? 0, impact.wasted ?? 0];
+    pills.forEach((pill, i) => pill.append(el("strong", "", String(values[i]))));
+    if (impact.rescue_rate !== null && impact.rescue_rate !== undefined) {
+      pills.push(el("span", "pill good", `${impact.rescue_rate}% rescue rate`));
+    }
+    $("impact").replaceChildren(...pills);
+  }
+
+  function renderAlert(s) {
+    const alert = $("alert");
+    const parts = [];
+    if (s.expired) parts.push(`${s.expired} expired — check and mark as wasted`);
+    if (s.use_today) parts.push(`${s.use_today} to use today`);
+    if (s.expiring_soon) parts.push(`${s.expiring_soon} expiring in the next 3 days`);
+    alert.hidden = !s.total;
+    alert.classList.toggle("ok", parts.length === 0);
+    alert.textContent = parts.length ? `⚠ ${parts.join(" · ")}` : "✓ Nothing is about to expire. Nice work!";
+  }
+
+  function renderItems(items) {
+    const list = $("items");
+    if (!items.length) {
+      list.replaceChildren(el("li", "empty", "Your pantry is empty. Add food above, or tell the assistant what you bought."));
+      return;
+    }
+    list.replaceChildren(...items.map((item) => {
+      const li = el("li");
+      const name = el("div", "item-name", item.name);
+      if (item.quantity) name.append(el("span", "item-qty", ` · ${item.quantity}`));
+      if (item.expiry_estimated) name.append(el("div", "est", "expiry estimated"));
+
+      const chip = el("span", `chip ${item.freshness}`, expiryLabel(item));
+      chip.title = `Expires ${item.expires_on}`;
+
+      const actions = el("div", "actions");
+      const used = el("button", "btn small used", "✓ Used");
+      used.type = "button";
+      used.title = "Eaten or cooked: food rescued";
+      used.addEventListener("click", () => run("use_item", { item_id: item.id, outcome: "used" }));
+      const wasted = el("button", "btn small wasted", "✗ Wasted");
+      wasted.type = "button";
+      wasted.title = "Thrown away";
+      wasted.addEventListener("click", () => run("use_item", { item_id: item.id, outcome: "wasted" }));
+      actions.append(used, wasted);
+
+      li.append(name, chip, actions);
+      return li;
+    }));
+  }
+
+  function renderRecipes(recipes) {
+    const box = $("recipes");
+    if (!recipes.length) {
+      box.replaceChildren(el("p", "empty", "No matching recipes yet. Add more food or try again later."));
+      return;
+    }
+    const grid = el("div", "recipes");
+    for (const recipe of recipes) {
+      const card = el("article", "recipe");
+      if (recipe.thumbnail && recipe.thumbnail.startsWith("https://www.themealdb.com/")) {
+        const img = el("img");
+        img.src = recipe.thumbnail + "/medium";
+        img.alt = recipe.name;
+        img.loading = "lazy";
+        img.addEventListener("error", () => { img.src = recipe.thumbnail; }, { once: true });
+        card.append(img);
+      }
+      const body = el("div", "recipe-body");
+      body.append(el("div", "recipe-name", recipe.name));
+      const meta = [recipe.area, recipe.category].filter(Boolean).join(" · ");
+      if (meta) body.append(el("div", "recipe-meta", meta));
+
+      const uses = el("div", "uses");
+      for (const u of recipe.uses) {
+        const fresh = u.days_left === 0 ? "use_today" : u.days_left <= 3 ? "expiring_soon" : "fresh";
+        uses.append(el("span", `chip ${fresh}`, u.name));
+      }
+      body.append(uses);
+      body.append(el("div", "score", `Rescue score ${recipe.rescue_score}`));
+      body.append(el("div", "recipe-meta",
+        recipe.missing_count === null ? "Open the recipe for the full ingredient list"
+        : recipe.missing_count ? `${recipe.missing_count} other ingredient(s) needed`
+        : "You have everything!"));
+
+      const actions = el("div", "recipe-actions");
+      const open = el("button", "btn small", "Open recipe");
+      open.type = "button";
+      open.addEventListener("click", () => openLink(recipe.url));
+      const ask = el("button", "btn small primary", "Ask AI to adapt");
+      ask.type = "button";
+      ask.title = "Ask the assistant in the chat to adapt this recipe";
+      ask.addEventListener("click", () => askAssistant(recipe));
+      actions.append(open, ask);
+      body.append(actions);
+
+      card.append(body);
+      grid.append(card);
+    }
+    box.replaceChildren(grid);
+  }
+
+  // ---------- talking to the host ----------
+
+  async function run(tool, args = {}) {
+    if (!connected) { setStatus("Open this view inside an MCP host to use it.", true); return; }
+    if (busy) return;
+    busy = true;
+    for (const b of document.querySelectorAll("button")) b.disabled = true;
+    setStatus(tool === "suggest_recipes" ? "Searching TheMealDB for rescue recipes…" : "Working…");
+    try {
+      const result = await app.callServerTool({ name: tool, arguments: args });
+      if (result.isError) throw new Error(errorText(result));
+      render(result.structuredContent);
+      setStatus(result.structuredContent?.message || "Done.");
+      return result;
+    } catch (error) {
+      setStatus(error.message || String(error), true);
+    } finally {
+      busy = false;
+      for (const b of document.querySelectorAll("button")) b.disabled = false;
+    }
+  }
+
+  async function openLink(url) {
+    try { await app.openLink({ url }); }
+    catch { setStatus(`Recipe link: ${url}`); }
+  }
+
+  async function askAssistant(recipe) {
+    const uses = recipe.uses.map((u) => u.name).join(", ");
+    const missing = recipe.missing_ingredients.slice(0, 6).join(", ");
+    const text =
+      `Help me cook "${recipe.name}" (${recipe.url}) using my ${uses}. ` +
+      (missing ? `I may not have: ${missing}. Suggest substitutes from my pantry. ` : "") +
+      "Give short step-by-step instructions.";
+    try {
+      await app.sendMessage({ role: "user", content: [{ type: "text", text }] });
+      setStatus("Sent to the assistant. Check the chat.");
+    } catch {
+      setStatus("This host doesn't let the view send chat messages.", true);
+    }
+  }
+
+  // ---------- events ----------
+
+  $("add-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const item = { name: $("name").value.trim() };
+    if (!item.name) return;
+    if ($("qty").value.trim()) item.quantity = $("qty").value.trim();
+    if ($("expires").value) item.expires_on = $("expires").value;
+    const result = await run("add_pantry_items", { items: [item] });
+    if (result) { $("add-form").reset(); $("name").focus(); }
+  });
+  $("refresh").addEventListener("click", () => run("get_pantry"));
+  $("find").addEventListener("click", () => run("suggest_recipes", { limit: 4 }));
+
+  // The host sends the result of the tool call that opened this view.
+  app.ontoolresult = (params) => {
+    if (params && params.structuredContent) render(params.structuredContent);
+    if (params && params.structuredContent && params.structuredContent.message) {
+      setStatus(params.structuredContent.message);
+    }
+  };
+
+  try {
+    await Promise.race([
+      app.connect(),
+      new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), 5000)),
+    ]);
+    connected = true;
+    setStatus("Connected.");
+    setTimeout(() => { if (!rendered) run("get_pantry"); }, 400);
+  } catch (error) {
+    console.error("MCP Apps connection failed:", error);
+    $("items").replaceChildren(el("li", "empty", "This view runs inside an MCP host such as VS Code."));
+    setStatus("Not connected to an MCP Apps host.", true);
+  }
+</script>
+</body>
+</html>

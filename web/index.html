@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pantry Rescue</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <!-- ============ Sign in ============ -->
+  <section class="login" id="login" hidden>
+    <form class="login-card" id="login-form" autocomplete="off">
+      <div class="logo big" aria-hidden="true">🥬</div>
+      <h1>Pantry Rescue</h1>
+      <p class="muted">Use food before it expires. Find recipes that rescue it.</p>
+      <label class="field">
+        <span>API key</span>
+        <input id="api-key" type="password" required placeholder="Paste your key" autocomplete="off" />
+      </label>
+      <p class="hint">
+        Find it in <code>.env</code>: <code>PANTRY_OWNER_KEY</code> for full access or
+        <code>PANTRY_VIEWER_KEY</code> for read-only. Paste only the value after <code>=</code>.
+      </p>
+      <p class="form-error" id="login-error" role="alert" hidden></p>
+      <button class="btn primary wide" type="submit" id="login-button">Sign in</button>
+      <p class="hint small">The key is kept only in this browser tab and is sent to the MCP server with each request.</p>
+    </form>
+  </section>
+
+  <!-- ============ App ============ -->
+  <div id="app" hidden>
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">🥬</div>
+        <div>
+          <h1>Pantry Rescue</h1>
+          <p class="muted small" id="today"></p>
+        </div>
+      </div>
+      <div class="top-right">
+        <span class="status" id="connection" data-state="connecting" role="status">
+          <span class="dot" aria-hidden="true"></span><span id="connection-text">Connecting…</span>
+        </span>
+        <span class="role" id="role-badge"></span>
+        <button class="btn" type="button" id="sign-out">Sign out</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <!-- Stats -->
+      <section class="stats" aria-label="Summary">
+        <div class="stat"><span class="value" id="s-total">0</span><span class="label">In pantry</span></div>
+        <div class="stat danger"><span class="value" id="s-today">0</span><span class="label">Use today</span></div>
+        <div class="stat warn"><span class="value" id="s-soon">0</span><span class="label">Expiring ≤ 3 days</span></div>
+        <div class="stat danger"><span class="value" id="s-expired">0</span><span class="label">Expired</span></div>
+        <div class="stat impact">
+          <div class="impact-head"><span>Rescue rate</span><strong id="s-rate">—</strong></div>
+          <div class="bar"><div class="bar-fill" id="s-bar"></div></div>
+          <span class="label"><b id="s-used">0</b> rescued · <b id="s-wasted">0</b> wasted</span>
+        </div>
+      </section>
+
+      <!-- Add food -->
+      <section class="card add" aria-labelledby="add-h">
+        <h2 id="add-h">Add food</h2>
+        <form id="add-form" autocomplete="off">
+          <label class="field"><span>Food</span>
+            <input id="f-name" maxlength="60" required placeholder="e.g. spinach" /></label>
+          <div class="row">
+            <label class="field"><span>Quantity</span>
+              <input id="f-qty" maxlength="30" placeholder="e.g. 200 g" /></label>
+            <label class="field"><span>Expires on</span>
+              <input id="f-date" type="date" /></label>
+          </div>
+          <p class="hint small">No expiry date? Leave it empty and it is estimated from typical shelf life.</p>
+          <button class="btn primary wide" type="submit">Add to pantry</button>
+        </form>
+
+        <details class="quick">
+          <summary>Quick add several items</summary>
+          <form id="quick-form" autocomplete="off">
+            <label class="field"><span>One item per line, or separated by commas</span>
+              <textarea id="quick-text" rows="4" maxlength="1200" placeholder="eggs&#10;milk&#10;tomatoes, onions"></textarea></label>
+            <button class="btn wide" type="submit">Add all (expiry estimated)</button>
+          </form>
+        </details>
+      </section>
+
+      <!-- Pantry -->
+      <section class="card pantry" aria-labelledby="pantry-h">
+        <div class="card-head">
+          <h2 id="pantry-h">My pantry</h2>
+          <span class="muted small" id="synced"></span>
+        </div>
+        <div class="toolbar">
+          <div class="tabs" role="tablist" aria-label="Filter">
+            <button type="button" role="tab" data-filter="all" aria-selected="true">All</button>
+            <button type="button" role="tab" data-filter="soon" aria-selected="false">Use soon</button>
+            <button type="button" role="tab" data-filter="expired" aria-selected="false">Expired</button>
+            <button type="button" role="tab" data-filter="fresh" aria-selected="false">Fresh</button>
+          </div>
+          <input type="search" id="search" placeholder="Search" aria-label="Search pantry" />
+        </div>
+        <ul class="items" id="items" aria-live="polite"></ul>
+      </section>
+
+      <!-- MCP panel -->
+      <aside class="card mcp" aria-labelledby="mcp-h">
+        <h2 id="mcp-h">MCP connection</h2>
+        <dl class="info">
+          <dt>Endpoint</dt><dd id="m-endpoint">—</dd>
+          <dt>Server</dt><dd id="m-server">—</dd>
+          <dt>Protocol</dt><dd id="m-protocol">—</dd>
+          <dt>Session</dt><dd id="m-session">—</dd>
+        </dl>
+        <h3>Tools</h3>
+        <ul class="list" id="m-tools"><li class="muted">Loading…</li></ul>
+        <h3>Resources</h3>
+        <ul class="list" id="m-resources"><li class="muted">Loading…</li></ul>
+        <h3>Activity</h3>
+        <ol class="activity" id="m-activity"><li class="muted">No calls yet.</li></ol>
+      </aside>
+
+      <!-- Recipes -->
+      <section class="card recipes-card" aria-labelledby="rec-h">
+        <div class="card-head">
+          <div>
+            <h2 id="rec-h">Rescue recipes</h2>
+            <p class="muted small">Real recipes from TheMealDB, ranked by how much soon-to-expire food they use.</p>
+          </div>
+          <button class="btn primary" type="button" id="find">Find recipes</button>
+        </div>
+        <div id="recipes"><p class="empty">Click <b>Find recipes</b> to see what you can cook with food that expires soonest.</p></div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="alert" hidden></div>
+</body>
+</html>
